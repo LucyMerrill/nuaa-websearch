@@ -1,0 +1,5 @@
+# Core server has ZERO required third-party dependencies (Python 3.10+ stdlib only).
+# Install any of the optional packages below to unlock enhanced extraction/crawling:
+trafilatura>=2.0.0     # Higher-quality HTML main-content extraction
+pymupdf>=1.24.0        # Fast PDF text extraction (fallback: pypdf)
+curl_cffi>=0.7.0       # Chrome TLS impersonation for DuckDuckGo HTML search

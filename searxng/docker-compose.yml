@@ -1,0 +1,10 @@
+services:
+  searxng:
+    # 国内网络可替换为镜像：docker.1ms.run/searxng/searxng:latest
+    image: searxng/searxng:latest
+    container_name: searxng
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8888:8080"
+    volumes:
+      - ./settings.yml:/etc/searxng/settings.yml:ro

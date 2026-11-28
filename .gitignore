@@ -1,0 +1,28 @@
+# Secrets & local keys
+key.txt
+tavily_key.txt
+*.key
+.env
+.env.*
+searxng/settings.yml
+searxng/.secret
+
+# Local runtime cache & backups
+cache.db
+cache.db-shm
+cache.db-wal
+*.db
+*.db-*
+*.bak
+*.bak-*
+
+# Python / IDE / OS
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

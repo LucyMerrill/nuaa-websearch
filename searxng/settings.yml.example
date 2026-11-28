@@ -1,0 +1,30 @@
+# 复制本文件为 settings.yml，并生成随机 secret_key：
+#   python -c "import secrets; print(secrets.token_hex(32))"
+use_default_settings:
+  engines:
+    keep_only:
+      - 360search
+
+general:
+  instance_name: "local-searxng"
+
+server:
+  secret_key: "CHANGE_ME_TO_A_RANDOM_64_HEX_STRING"
+  limiter: false
+  public_instance: false
+  image_proxy: false
+
+search:
+  safe_search: 0
+  formats:
+    - html
+    - json
+
+outgoing:
+  request_timeout: 6.0
+  max_request_timeout: 12.0
+
+engines:
+  - name: 360search
+    disabled: false
+    categories: [general, web]
