@@ -5,6 +5,7 @@
 from __future__ import annotations
 
 import gzip
+import importlib.util
 import io
 import json
 import os
@@ -126,9 +127,10 @@ class NuaaWebSearchTests(unittest.TestCase):
           </body>
         </html>
         """
+        has_trafilatura = importlib.util.find_spec("trafilatura") is not None
         title, content, extractor = server.extract_html(html, "https://example.com/dsp", main_only=True)
         self.assertIn("数字滤波器设计与实现指南", title)
-        self.assertEqual(extractor, "trafilatura")
+        self.assertEqual(extractor, "trafilatura" if has_trafilatura else "builtin")
         self.assertIn("FIR and IIR filters", content)
         self.assertNotIn("未经允许禁止转载", content)
 
@@ -140,6 +142,13 @@ class NuaaWebSearchTests(unittest.TestCase):
         self.assertIn("FIR and IIR filters", b_content)
 
     def test_03_extract_pdf_pymupdf(self) -> None:
+        with mock.patch.dict(sys.modules, {"fitz": None, "pypdf": None}):
+            with self.assertRaises(RuntimeError) as exc_ctx:
+                server.extract_pdf(b"%PDF-1.4")
+        self.assertIn("pymupdf", str(exc_ctx.exception))
+
+        if importlib.util.find_spec("fitz") is None:
+            return
         import fitz  # type: ignore
 
         doc = fitz.open()
@@ -520,11 +529,22 @@ class NuaaWebSearchTests(unittest.TestCase):
         self.assertEqual(parsed[0]["url"], "https://docs.python.org/3/library/asyncio.html")
         self.assertEqual(parsed[0]["engine"], "ddg")
 
-        fake_resp = mock.Mock(status_code=202, text="anomaly.js challenge")
         with mock.patch.object(engines, "proxy_available", return_value=True), \
-             mock.patch("curl_cffi.requests.post", return_value=fake_resp):
+             mock.patch.dict(sys.modules, {"curl_cffi": None}), \
+             mock.patch.object(
+                 engines,
+                 "http_get",
+                 return_value=(202, "https://lite.duckduckgo.com/lite/", {}, b"anomaly.js challenge"),
+             ):
             with self.assertRaises(engines.CaptchaError):
                 engines.ddg_search("STM32 PWM", 5)
+
+        if importlib.util.find_spec("curl_cffi") is not None:
+            fake_resp = mock.Mock(status_code=202, text="anomaly.js challenge")
+            with mock.patch.object(engines, "proxy_available", return_value=True), \
+                 mock.patch("curl_cffi.requests.post", return_value=fake_resp):
+                with self.assertRaises(engines.CaptchaError):
+                    engines.ddg_search("STM32 PWM", 5)
 
         # 代理关闭时：显式请求 ddg 不记入失败惩罚，自动回退 so360 并给出非阻塞提醒
         sample_360 = [
