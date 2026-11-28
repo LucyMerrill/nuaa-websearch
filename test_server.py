@@ -52,7 +52,8 @@ class NuaaWebSearchTests(unittest.TestCase):
         self.db_path = Path(self.tmp.name) / "case.db"
         server.CACHE = server.Cache(self.db_path)
         config._PROXY_CACHE["ts"] = 0.0
-        engines._SEARXNG_HINT_CACHE["ts"] = 0.0
+        config._PROXY_CACHE["url"] = ""
+        engines._SEARXNG_HINT_CACHE["ts"] = None
         for name in server.STATES:
             st = server.STATES[name]
             with st.lock:
@@ -64,7 +65,7 @@ class NuaaWebSearchTests(unittest.TestCase):
                 st.last_ok = 0.0
                 st.last_error = ""
                 st.bucket.tokens = st.bucket.capacity
-                st.bucket.last_request = 0.0
+                st.bucket.last_request = None
 
     def tearDown(self) -> None:
         try:
@@ -975,6 +976,10 @@ class NuaaWebSearchTests(unittest.TestCase):
         with mock.patch.object(reader, "BROWSER_PATH", ""), \
              mock.patch.object(shutil, "which", side_effect=lambda cmd: r"D:\Apps\msedge.exe" if cmd == "msedge" else None):
             self.assertEqual(reader.find_browser(), r"D:\Apps\msedge.exe")
+
+        with mock.patch.object(engines.time, "monotonic", return_value=5.0):
+            bucket = engines.TokenBucket(30.0, 2, 2)
+            self.assertEqual(bucket.try_acquire(wait_max=0.0), (True, 0.0))
 
 
 if __name__ == "__main__":

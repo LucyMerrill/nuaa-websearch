@@ -68,7 +68,7 @@ class TokenBucket:
         self.refill_per_sec = float(refill_per_min) / 60.0
         self.tokens = float(capacity)
         self.last = time.monotonic()
-        self.last_request = 0.0
+        self.last_request: float | None = None
         self.lock = threading.Lock()
 
     def try_acquire(self, wait_max: float = 0.0) -> tuple[bool, float]:
@@ -77,7 +77,7 @@ class TokenBucket:
             now = time.monotonic()
             self.tokens = min(self.capacity, self.tokens + (now - self.last) * self.refill_per_sec)
             self.last = now
-            wait = max(0.0, self.last_request + self.min_interval - now)
+            wait = 0.0 if self.last_request is None else max(0.0, self.last_request + self.min_interval - now)
             if wait <= 0 and self.tokens >= 1.0:
                 self.tokens -= 1.0
                 self.last_request = now
@@ -277,7 +277,7 @@ def is_challenge_body(body: str) -> bool:
 
 # ---------------------------------------------------------------- SearXNG / 360
 
-_SEARXNG_HINT_CACHE: dict[str, Any] = {"ts": 0.0, "ok": False}
+_SEARXNG_HINT_CACHE: dict[str, Any] = {"ts": None, "ok": False}
 _SEARXNG_HINT_LOCK = threading.Lock()
 
 
@@ -292,7 +292,8 @@ def searxng_alive(timeout: float = 1.5) -> bool:
 def searxng_ready_hint(force: bool = False) -> bool:
     now = time.monotonic()
     with _SEARXNG_HINT_LOCK:
-        if not force and now - _SEARXNG_HINT_CACHE["ts"] < 30.0:
+        cached_ts = _SEARXNG_HINT_CACHE["ts"]
+        if not force and cached_ts is not None and now - cached_ts < 30.0:
             return bool(_SEARXNG_HINT_CACHE["ok"])
     if searxng_alive(timeout=0.5):
         ok = True
