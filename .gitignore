@@ -1,13 +1,17 @@
 # Secrets & local keys
 key.txt
 tavily_key.txt
+exa_key.txt
+serper_key.txt
+github_token.txt
 *.key
 .env
 .env.*
 searxng/settings.yml
 searxng/.secret
 
-# Local runtime cache & backups
+# Local runtime cache, backups & personal handoff
+HANDOFF.md
 cache.db
 cache.db-shm
 cache.db-wal
